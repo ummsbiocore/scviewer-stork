@@ -18,7 +18,7 @@ input:
  tuple val(name), file(rdsfile)
 
 output:
- path "${name}_scViewer.rds"  ,emit:g_0_rdsFile00_g_3 
+ path "${name}_scViewer.rds"  ,emit:g_0_rdsFile00 
 
 script:
 """
@@ -28,62 +28,12 @@ cp ${rdsfile} ${name}_scViewer.rds
 """
 }
 
-//* autofill
-if ($HOSTNAME == "default"){
-    $CPU  = 1
-    $MEMORY = 60
-}
-//* platform
-//* platform
-//* autofill
-
-process Create_h5ad {
-
-publishDir params.outdir, mode: 'copy', saveAs: {filename -> if (filename =~ /.*.h5ad$/) "H5AD_Output/$filename"}
-input:
- path seurat_obj
-
-output:
- path "*.h5ad"  ,emit:g_3_h5_file00 
-
-label 'scrna_seurat'
-
-script:
-"""
-#!/usr/bin/env Rscript
-
-# libraries
-library(Seurat)
-library(SeuratDisk)
-
-# read data
-seurat_obj <- readRDS("${seurat_obj}")
-
-for (var in colnames(seurat_obj@meta.data)) {
-  if (is.factor(seurat_obj@meta.data[,var])) {
-    seurat_obj@meta.data[,var]=as.character(seurat_obj@meta.data[,var])
-  }
-}
-
-# save h5ad file
-seu_name <- gsub(".rds","","${seurat_obj}")
-SaveH5Seurat(seurat_obj, filename = paste0(seu_name,".h5Seurat"))
-Convert(paste0(seu_name,".h5Seurat"), dest = "h5ad")
-"""
-
-
-}
-
 
 workflow {
 
 
 scViewer_Stork(g_1_0_g_0)
-g_0_rdsFile00_g_3 = scViewer_Stork.out.g_0_rdsFile00_g_3
-
-
-Create_h5ad(g_0_rdsFile00_g_3)
-g_3_h5_file00 = Create_h5ad.out.g_3_h5_file00
+g_0_rdsFile00 = scViewer_Stork.out.g_0_rdsFile00
 
 
 }
